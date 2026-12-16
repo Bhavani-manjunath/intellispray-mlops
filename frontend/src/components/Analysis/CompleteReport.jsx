@@ -4,6 +4,7 @@ import {
   FileDown, FileText, ShieldAlert, Leaf,
   CalendarDays, Activity
 } from 'lucide-react';
+import { sampledIncidence } from '../../utils/fieldPlanning';
 
 const diseaseGuide = {
   'early blight': {
@@ -136,12 +137,22 @@ function getProbabilities(probabilities) {
   return [];
 }
 
-export default function CompleteReport({ result, weather }) {
+export default function CompleteReport({ result, weather, field }) {
   if (!result) return null;
 
   const disease = normalizeDisease(result.disease);
   const confidence = Number(result.confidence ?? 0);
   const guide = diseaseGuide[disease.toLowerCase()];
+  const fieldAreaUnit = {
+    acre: 'acres',
+    hectare: 'hectares',
+    sqm: 'square metres'
+  }[field?.areaUnit] || '';
+  const sampleIncidence = sampledIncidence(field?.surveyed, field?.affected);
+  const hasScoutingInputs =
+    (field?.surveyed !== '' && field?.surveyed != null) ||
+    (field?.affected !== '' && field?.affected != null);
+  const fieldPhotoCount = Array.isArray(field?.photos) ? field.photos.length : 0;
 
   const needsVerification = confidence < 70;
   const isHealthy = disease === 'Healthy';
@@ -183,6 +194,21 @@ export default function CompleteReport({ result, weather }) {
       ]
     : [];
 
+  const displayFieldValue = value =>
+    value === '' || value == null ? 'Not provided' : displayValue(value);
+
+  const displayArea = value =>
+    value === '' || value == null
+      ? 'Not provided'
+      : `${displayValue(value)}${fieldAreaUnit ? ` ${fieldAreaUnit}` : ''}`;
+
+  const displayPlantCount = value => {
+    if (value === '' || value == null || !Number.isFinite(Number(value))) {
+      return 'Not provided';
+    }
+    return Number(value).toLocaleString();
+  };
+
   const downloadReport = () => {
     const report = document.getElementById('plant-health-report');
 
@@ -191,7 +217,7 @@ export default function CompleteReport({ result, weather }) {
     const popup = window.open('', '_blank');
 
     if (!popup) {
-      alert('Please allow pop-ups to save the report as PDF.');
+      window.print();
       return;
     }
 
@@ -388,10 +414,64 @@ export default function CompleteReport({ result, weather }) {
   };
 
   return (
-    <section
-      id="plant-health-report"
-      className="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm mt-6"
-    >
+    <>
+      <style>
+        {`
+        @media print {
+          @page {
+            size: A4;
+            margin: 15mm;
+          }
+
+          html,
+          body,
+          #root,
+          #root > div,
+          #root > div > div,
+          #root main {
+            height: auto !important;
+            min-height: 0 !important;
+            overflow: visible !important;
+          }
+
+          body * {
+            visibility: hidden !important;
+          }
+
+          #plant-health-report,
+          #plant-health-report * {
+            visibility: visible !important;
+          }
+
+          #plant-health-report {
+            position: absolute !important;
+            top: 0 !important;
+            left: 0 !important;
+            width: 100% !important;
+            margin: 0 !important;
+            border: 0 !important;
+            box-shadow: none !important;
+          }
+
+          #plant-health-report .print-hidden,
+          #plant-health-report button,
+          #plant-health-report svg {
+            display: none !important;
+          }
+
+          #plant-health-report .report-section,
+          #plant-health-report .report-tile,
+          #plant-health-report .weather-item,
+          #plant-health-report li {
+            break-inside: avoid;
+          }
+        }
+        `}
+      </style>
+      <section
+        id="plant-health-report"
+        className="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm mt-6"
+      >
 
       {/* REPORT HEADER */}
       <div className="report-header flex flex-col sm:flex-row sm:items-start justify-between gap-4">
@@ -653,8 +733,51 @@ export default function CompleteReport({ result, weather }) {
 
         </ReportSection>
 
+        {/* MANUAL FIELD ASSESSMENT */}
+        <ReportSection number="9" title="Manual Field Assessment">
+
+          <div className="report-grid grid grid-cols-1 sm:grid-cols-2 gap-3">
+            {[
+              ['State / union territory', displayFieldValue(field?.state)],
+              ['District', displayFieldValue(field?.district)],
+              ['Tomato crop stage', displayFieldValue(field?.stage)],
+              ['Total field area', displayArea(field?.area)],
+              ['Area intended for treatment', displayArea(field?.treatmentArea)],
+              ['Plants inspected', displayPlantCount(field?.surveyed)],
+              ['Inspected plants with symptoms', displayPlantCount(field?.affected)],
+              [
+                'Observed sample incidence',
+                sampleIncidence === null
+                  ? hasScoutingInputs
+                    ? 'Not calculated — enter valid whole-plant counts'
+                    : 'Not provided'
+                  : `${sampleIncidence.toFixed(1)}%`
+              ]
+            ].map(([label, value]) => (
+              <div key={label} className="report-tile bg-slate-50 border rounded-xl p-3">
+                <p className="tile-label text-xs text-slate-500">{label}</p>
+                <p className="tile-value text-lg font-bold">{value}</p>
+              </div>
+            ))}
+          </div>
+
+          <p className="text-xs text-slate-600 mt-2">
+            Field details and scouting counts are manually entered, not measured by the AI model.
+            Observed sample incidence is symptomatic plants divided by inspected plants; it is
+            not whole-field prevalence, AI-measured disease severity, or a treatment prescription.
+          </p>
+
+          {fieldPhotoCount > 0 && (
+            <p className="text-xs text-slate-600 mt-2">
+              {fieldPhotoCount} field overview photo(s) were provided as context only and were not
+              analyzed by the leaf model.
+            </p>
+          )}
+
+        </ReportSection>
+
         {/* ACTION PLAN */}
-        <ReportSection number="9" title="Recommended Farmer Action Plan">
+        <ReportSection number="10" title="Recommended Farmer Action Plan">
 
           <div className="flex items-start gap-2 mb-3">
             <Activity className="w-4 h-4 text-emerald-600 mt-1" />
@@ -688,7 +811,7 @@ export default function CompleteReport({ result, weather }) {
         </ReportSection>
 
         {/* LIMITATIONS */}
-        <ReportSection number="10" title="System Limitations">
+        <ReportSection number="11" title="System Limitations">
 
           <ul className="list-disc pl-5 space-y-1">
             <li>
@@ -737,6 +860,7 @@ export default function CompleteReport({ result, weather }) {
         </div>
 
       </div>
-    </section>
+      </section>
+    </>
   );
 }

@@ -585,6 +585,7 @@ export default function App() {
                     <CompleteReport
                       result={analysisResult}
                       weather={weather}
+                      field={fieldContext}
                     />
                   )}
 

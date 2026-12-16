@@ -347,6 +347,8 @@ One previous backend/frontend image pair is tagged for rollback; the script does
 
 The FastAPI backend exposes `GET /monitoring`. A local SQLite database is stored at `/app/data/monitoring.sqlite3` in the Compose named volume. It persists across backend container restarts. The backend records total, successful, and failed prediction request counts; successful prediction class, confidence, and inference latency; lifetime class counts and averages; and low-confidence counts (confidence **below 60%**).
 
+The diagnosis and report screens use a separate **70% verification-caution threshold** to prompt expert confirmation. Monitoring counts predictions below **60%** as low confidence. These thresholds serve different UI/operational purposes; neither is a calibrated probability or validated clinical/agronomic cutoff.
+
 For drift analysis, the database retains at most the latest **5,000 successful prediction events**, containing only timestamp, predicted class, confidence, latency, low-confidence flag, and model fingerprint. Failed requests increment counters without storing the request body or failure details. Uploaded image bytes, filenames, weather fields, IP addresses, and request identifiers are not written to monitoring storage or prediction logs. The application's separate browser analysis-history feature retains its existing behavior and is not part of this backend monitoring store.
 
 The SQLite volume is local and is not encrypted by the application; protect it using the laptop's normal disk-access controls. It is not backed up or synchronized to a cloud service.
