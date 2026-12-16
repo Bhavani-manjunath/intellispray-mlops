@@ -18,12 +18,15 @@ IntelliSpray_MLOps/
 ├── outputs/                    # Generated reports and visualizations (ignored)
 ├── sample_images/              # DVC-generated sample images (ignored)
 ├── src/                         # Data pipeline, model loading, API and training
+│   ├── api.py                   # Local FastAPI inference, health and monitoring APIs
+│   ├── monitoring.py            # SQLite metrics and distribution drift checks
+│   └── monitoring_reference.json # Fingerprinted validation prediction baseline
 ├── colab_backend_template.py   # Optional Colab FastAPI server template
 ├── frontend/                   # Modern React + Vite + Tailwind CSS Web Application
 │   ├── src/
 │   │   ├── assets/             # Bundled SVG leaf specimens and Grad-CAM attention maps
-│   │   ├── components/         # Dashboard, Image Uploader, Grad-CAM Viewer, Spray Cards
-│   │   ├── services/           # API integration module (Colab backend & demo simulator)
+│   │   ├── components/         # Dashboard, diagnosis, monitoring, and spray cards
+│   │   ├── services/           # Backend integration, history, and monitoring API clients
 │   │   ├── utils/              # IPM weather decision rules & Grad-CAM canvas generator
 │   │   ├── App.jsx             # Main interactive application hub
 │   │   ├── index.css           # Tailwind CSS styling and theme
@@ -32,6 +35,7 @@ IntelliSpray_MLOps/
 │   ├── vite.config.js          # Vite build and dev server configuration
 │   └── index.html
 ├── tests/                       # Unit and real-data/model integration tests
+├── scripts/                     # Local deployment, rollback, and baseline generation
 ├── .github/workflows/ci.yml     # Tests and build verification; no deployment
 ├── dvc.yaml, dvc.lock, params.yaml
 ├── Dockerfile, compose.yaml
@@ -315,6 +319,55 @@ The integration tests require the local DVC-managed split manifest, processed im
 
 CI is verification only: automated Docker deployment, container runtime health checks, and registry publishing are not implemented.
 
+---
+
+## Phase 9: Local Deployment and Model Monitoring
+
+### Local Docker deployment
+
+The local deployment is an operator-invoked PowerShell script. It does not run from GitHub Actions:
+
+```powershell
+.\scripts\deploy-local.ps1
+```
+
+The script checks Docker Engine, Compose configuration, and the selected local checkpoint; builds both images; starts the services; and waits for Docker health checks plus the backend model-ready and frontend health endpoints. Both ports remain bound to loopback (`127.0.0.1`), so the application is not exposed publicly.
+
+Before replacing a healthy deployment, the script saves the current backend/frontend image pair under local rollback tags. If a build or health check fails, it restores that pair and verifies it. After a successful deployment, manually roll back with:
+
+```powershell
+.\scripts\deploy-local.ps1 -Rollback
+```
+
+One previous backend/frontend image pair is tagged for rollback; the script does not prune older image layers. It may recreate service containers, but does not remove monitoring data or use `docker compose down -v`. The named `monitoring-data` Compose volume survives container recreation and ordinary `docker compose down`; removing the volume explicitly would remove local monitoring history.
+
+**This is local automated deployment, not continuous deployment from GitHub.** The GitHub Actions workflow remains CI-only. No self-hosted runner, deployment credential, public tunnel, registry, or GitHub-triggered deploy workflow has been configured. Registering a runner on a personal laptop would expose it to GitHub-controlled jobs and requires separate explicit approval.
+
+### Monitoring architecture and privacy
+
+The FastAPI backend exposes `GET /monitoring`. A local SQLite database is stored at `/app/data/monitoring.sqlite3` in the Compose named volume. It persists across backend container restarts. The backend records total, successful, and failed prediction request counts; successful prediction class, confidence, and inference latency; lifetime class counts and averages; and low-confidence counts (confidence **below 60%**).
+
+For drift analysis, the database retains at most the latest **5,000 successful prediction events**, containing only timestamp, predicted class, confidence, latency, low-confidence flag, and model fingerprint. Failed requests increment counters without storing the request body or failure details. Uploaded image bytes, filenames, weather fields, IP addresses, and request identifiers are not written to monitoring storage or prediction logs. The application's separate browser analysis-history feature retains its existing behavior and is not part of this backend monitoring store.
+
+The SQLite volume is local and is not encrypted by the application; protect it using the laptop's normal disk-access controls. It is not backed up or synchronized to a cloud service.
+
+The initial reference is generated from **673 predictions on the existing DVC-managed validation split** using the selected `intellispray_mlops_best.pth` checkpoint and the same deterministic 224×224 evaluation transforms used for model validation. The measured reference prediction counts are Early Blight **135**, Late Blight **294**, and Healthy **244**. This validation split was also used for model selection, so it is a reproducible technical baseline, not an independent estimate of field-population prevalence. The baseline file records the checkpoint and split-manifest SHA-256 fingerprints:
+
+- Reference: [src/monitoring_reference.json](./src/monitoring_reference.json)
+- Reproduce locally when the DVC validation data and checkpoint are available:
+
+```powershell
+.\venv\Scripts\python.exe .\scripts\build_monitoring_reference.py
+```
+
+The command runs inference only; it does not train or modify the checkpoint. To intentionally create a test-split reference instead, pass `--split test`. The generated file is version-specific; the API reports `baseline_model_mismatch` rather than claiming drift when the loaded checkpoint fingerprint differs.
+
+Drift compares the class distribution of the latest **500** successful predictions for the matching checkpoint with the validation reference using base-2 Jensen–Shannon divergence and 0.5-count smoothing. It reports `insufficient_data` until at least **100** live predictions are available; a divergence of **0.10 or higher** is a review signal. These are operational thresholds, not empirically calibrated guarantees. A detected shift is not evidence of accuracy degradation, disease prevalence, or infection severity. The service does not collect ground-truth labels and does not calculate live accuracy.
+
+The new **MLOps Monitoring** sidebar section shows API/model health, model filename and fingerprint, request counters, class distribution, average confidence and latency, low-confidence count, and drift status. It polls the local backend while open. Demo simulation predictions are explicitly excluded; Colab mode does not provide this local monitoring endpoint and shows an explanatory empty state.
+
+The current model is mounted from the host at the existing `models/intellispray_mlops_best.pth` path. The local DVC remote remains necessary to restore that checkpoint and validation data on another machine; the monitoring volume itself is not part of Git or DVC. MLflow remains local experiment tracking and is not used as a live monitoring database.
+
 ## Current Limitations
 
 - The classifier covers three tomato-leaf classes and has not been validated as a field diagnostic; lighting, cultivar, camera, and field conditions may affect results.
@@ -323,3 +376,5 @@ CI is verification only: automated Docker deployment, container runtime health c
 - Dataset image redistribution terms remain unverified; image files are excluded from Git.
 - The configured DVC remote is a machine-local directory, so GitHub-hosted Actions cannot run the model- and dataset-dependent integration tests.
 - CI builds images but does not deploy containers or publish them to a registry.
+- The drift reference and thresholds are initial operational safeguards, not a calibrated statistical guarantee or model-accuracy monitor.
+- Monitoring summaries are cumulative for the local Compose volume. If operators replace the model checkpoint, the reference fingerprint is checked, but historical aggregate counters are not automatically reset.

@@ -13,6 +13,7 @@ services:
       CORS_ORIGINS: "${CORS_ORIGINS:-http://localhost:5173,http://127.0.0.1:5173}"
       LOG_LEVEL: INFO
       LOG_DIR: /tmp/logs
+      MONITORING_DB_PATH: /app/data/monitoring.sqlite3
       OMP_NUM_THREADS: "2"
       MKL_NUM_THREADS: "2"
       OPENBLAS_NUM_THREADS: "2"
@@ -23,6 +24,7 @@ services:
         read_only: true
         bind:
           create_host_path: false
+      - monitoring-data:/app/data
     ports:
       - "127.0.0.1:8000:8000"
     read_only: true
@@ -56,3 +58,6 @@ services:
       - no-new-privileges:true
     cap_drop:
       - ALL
+
+volumes:
+  monitoring-data:

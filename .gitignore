@@ -26,7 +26,10 @@ secrets/
 *.token
 
 # Logs, generated outputs, and local MLflow state
+monitoring_data/
 *.log
+*.sqlite3-shm
+*.sqlite3-wal
 logs/
 outputs/
 mlruns/

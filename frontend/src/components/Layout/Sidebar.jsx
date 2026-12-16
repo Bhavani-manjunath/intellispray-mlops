@@ -4,6 +4,7 @@ import {
   ScanLine,
   CloudSun,
   History,
+  Activity,
   Server,
   BookOpen,
   Sprout,
@@ -18,6 +19,7 @@ export const NAV_ITEMS = [
   { id: 'analyze', label: 'Leaf Diagnosis & Spray', icon: ScanLine, badge: 'Core' },
   { id: 'weather', label: 'Weather Decision Center', icon: CloudSun, badge: null },
   { id: 'history', label: 'Analysis History', icon: History, badge: null },
+  { id: 'monitoring', label: 'MLOps Monitoring', icon: Activity, badge: 'OPS' },
   { id: 'colab', label: 'Colab Backend Hub', icon: Server, badge: 'API' },
   { id: 'knowledge', label: 'Agronomic Guide & AI', icon: BookOpen, badge: null },
 ];

@@ -7,6 +7,7 @@ import Sidebar from './components/Layout/Sidebar';
 import Header from './components/Layout/Header';
 import ApiConfigModal from './components/Layout/ApiConfigModal';
 import DashboardOverview from './components/Dashboard/DashboardOverview';
+import MLOpsMonitoring from './components/Monitoring/MLOpsMonitoring';
 import ImageUploader from './components/Analysis/ImageUploader';
 import WeatherInputPanel from './components/Analysis/WeatherInputPanel';
 import GradCamViewer from './components/Analysis/GradCamViewer';
@@ -619,6 +620,10 @@ export default function App() {
               onClearHistory={handleClearHistory}
               setActiveTab={setActiveTab}
             />
+          )}
+
+          {activeTab === 'monitoring' && (
+            <MLOpsMonitoring backendConfig={backendConfig} />
           )}
 
           {activeTab === 'colab' && (

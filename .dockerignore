@@ -24,6 +24,7 @@ mlflow.db
 mlartifacts
 mlruns
 logs
+monitoring_data
 *.log
 .env
 .env.*

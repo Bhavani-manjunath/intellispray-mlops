@@ -1,0 +1,14 @@
+{
+  "dataset_manifest_sha256": "d3901a421119d6e6366ac16c833a960b0c088422fe3e990f77c168b370b58e44",
+  "model_filename": "intellispray_mlops_best.pth",
+  "model_sha256": "f258cf764ae34365e527ec82fd2e4c58030a237398d496b3ff25523b9d01022b",
+  "prediction_method": "MobileNetV2 argmax on the existing split using deterministic 224x224 evaluation transforms; no training or augmentation.",
+  "reference_class_counts": {
+    "Early Blight": 135,
+    "Healthy": 244,
+    "Late Blight": 294
+  },
+  "reference_sample_count": 673,
+  "reference_split": "val",
+  "schema_version": 1
+}

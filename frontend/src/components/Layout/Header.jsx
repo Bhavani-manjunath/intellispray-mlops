@@ -30,6 +30,7 @@ export default function Header({
       case 'analyze': return 'Plant Leaf Disease Diagnosis & Spray Advisor';
       case 'weather': return 'Meteorological Spray Decision Center';
       case 'history': return 'Crop Diagnostics Audit & History';
+      case 'monitoring': return 'MLOps Monitoring & Drift';
       case 'colab': return 'Google Colab Remote PyTorch Integration';
       case 'knowledge': return 'Pathology Knowledge Base & Model Specs';
       default: return 'IntelliSpray AI';

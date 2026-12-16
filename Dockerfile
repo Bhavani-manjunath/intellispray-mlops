@@ -21,8 +21,8 @@ RUN apt-get update \
     && rm -rf /var/lib/apt/lists/* \
     && groupadd --system --gid 10001 app \
     && useradd --system --uid 10001 --gid app --home-dir /app --no-create-home app \
-    && mkdir -p /app/models \
-    && chown app:app /app
+    && mkdir -p /app/models /app/data \
+    && chown app:app /app /app/data
 
 COPY requirements-inference.txt /app/requirements-inference.txt
 RUN python -m pip install --no-cache-dir -r /app/requirements-inference.txt

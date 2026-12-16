@@ -35,11 +35,13 @@ def test_application_configuration_resolves_paths_and_environment(
 @pytest.mark.mocked
 def test_health_endpoint_reports_degraded_when_model_loading_fails(
     monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path,
 ) -> None:
     def fail_model_load(_: Path):
         raise FileNotFoundError("mocked missing checkpoint")
 
     monkeypatch.setattr(api, "load_model_bundle", fail_model_load)
+    monkeypatch.setenv("MONITORING_DB_PATH", str(tmp_path / "monitoring.sqlite3"))
 
     with TestClient(api.app) as client:
         response = client.get("/health")
