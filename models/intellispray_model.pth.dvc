@@ -1,0 +1,5 @@
+outs:
+- md5: e87a20fff8627cc25c26677aa6f9cd66
+  size: 9159179
+  hash: md5
+  path: intellispray_model.pth

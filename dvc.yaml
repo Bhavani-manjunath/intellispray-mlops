@@ -1,0 +1,31 @@
+stages:
+  prepare_dataset:
+    cmd: python -m src.data.prepare_dataset
+    deps:
+      - dataset/raw
+      - models/intellispray_model.pth
+      - src/data/prepare_dataset.py
+      - src/data/preprocessing.py
+      - src/config.py
+      - src/model_loader.py
+    params:
+      - dataset
+    outs:
+      - dataset/processed
+      - dataset/splits_manifest.csv
+      - dataset/dataset_stats.json
+      - sample_images/Tomato___Early_blight
+      - sample_images/Tomato___Late_blight
+      - sample_images/Tomato___healthy
+
+  analyze_dataset:
+    cmd: python -m src.data.analyze_dataset
+    deps:
+      - dataset/dataset_stats.json
+      - dataset/metadata.json
+      - sample_images/Tomato___Early_blight
+      - sample_images/Tomato___Late_blight
+      - sample_images/Tomato___healthy
+      - src/data/analyze_dataset.py
+    outs:
+      - outputs/dataset_analysis

@@ -1,0 +1,11 @@
+# Backend dependencies for the Google Colab FastAPI inference server
+fastapi
+uvicorn
+pyngrok
+python-multipart
+torch
+torchvision
+pillow
+numpy
+opencv-python
+nest-asyncio

@@ -1,0 +1,18 @@
+{
+  "source_repo": "https://github.com/spMohanty/PlantVillage-Dataset.git",
+  "source_subdir": "raw/color",
+  "upstream_commit_sha": "7f7ecc7e1eaca78107e3affe7cb5abd9427e139a",
+  "license": "Unverified",
+  "acquired_at_utc": "2026-12-16T08:47:10.383093+00:00",
+  "classes": [
+    "Tomato___Early_blight",
+    "Tomato___Late_blight",
+    "Tomato___healthy"
+  ],
+  "raw_class_counts": {
+    "Tomato___Early_blight": 1000,
+    "Tomato___Late_blight": 1909,
+    "Tomato___healthy": 1591
+  },
+  "total_raw_images": 4500
+}

@@ -1,0 +1,111 @@
+schema: '2.0'
+stages:
+  prepare_dataset:
+    cmd: python -m src.data.prepare_dataset
+    deps:
+    - path: dataset/raw
+      hash: md5
+      md5: 177d04b094b3f98d131cee049bf1e227.dir
+      size: 76226986
+      nfiles: 4500
+    - path: models/intellispray_model.pth
+      hash: md5
+      md5: e87a20fff8627cc25c26677aa6f9cd66
+      size: 9159179
+    - path: src/config.py
+      hash: md5
+      md5: 28bb98c4f8be91f43d2175a1c1096eee
+      size: 1604
+    - path: src/data/prepare_dataset.py
+      hash: md5
+      md5: ab37f9fac7d42507855132faab9d30f6
+      size: 9387
+    - path: src/data/preprocessing.py
+      hash: md5
+      md5: 876a0e4b0e966d9cf1f5ac06a6106b1a
+      size: 5020
+    - path: src/model_loader.py
+      hash: md5
+      md5: 6b9775b2360e7f15b1c191c9c6822023
+      size: 7608
+    params:
+      params.yaml:
+        dataset:
+          source_repo: https://github.com/spMohanty/PlantVillage-Dataset.git
+          source_subdir: raw/color
+          license: Unverified
+          seed: 42
+          train_ratio: 0.7
+          val_ratio: 0.15
+          test_ratio: 0.15
+          image_size: 224
+          sample_per_class: 3
+          classes:
+          - Tomato___Early_blight
+          - Tomato___Late_blight
+          - Tomato___healthy
+    outs:
+    - path: dataset/dataset_stats.json
+      hash: md5
+      md5: b4b589af91a534e827d06db7173dec2c
+      size: 1507
+    - path: dataset/processed
+      hash: md5
+      md5: 35dc3de90a47ec2b2c8252db4fcbe6a6.dir
+      size: 76073529
+      nfiles: 4486
+    - path: dataset/splits_manifest.csv
+      hash: md5
+      md5: 14c385631193c57ff242be341a8d2f03
+      size: 1181221
+    - path: sample_images/Tomato___Early_blight
+      hash: md5
+      md5: 405b93026a5bfc6fc0614fe6dcdee2ad.dir
+      size: 49671
+      nfiles: 3
+    - path: sample_images/Tomato___Late_blight
+      hash: md5
+      md5: 81cefa33d62d46c704d415773d769f83.dir
+      size: 46940
+      nfiles: 3
+    - path: sample_images/Tomato___healthy
+      hash: md5
+      md5: 0bd9b667f9a0bc63c8c772dff52df151.dir
+      size: 77911
+      nfiles: 3
+  analyze_dataset:
+    cmd: python -m src.data.analyze_dataset
+    deps:
+    - path: dataset/dataset_stats.json
+      hash: md5
+      md5: b4b589af91a534e827d06db7173dec2c
+      size: 1507
+    - path: dataset/metadata.json
+      hash: md5
+      md5: da00534b448451acf35bf1c9332974e6
+      size: 533
+    - path: sample_images/Tomato___Early_blight
+      hash: md5
+      md5: 405b93026a5bfc6fc0614fe6dcdee2ad.dir
+      size: 49671
+      nfiles: 3
+    - path: sample_images/Tomato___Late_blight
+      hash: md5
+      md5: 81cefa33d62d46c704d415773d769f83.dir
+      size: 46940
+      nfiles: 3
+    - path: sample_images/Tomato___healthy
+      hash: md5
+      md5: 0bd9b667f9a0bc63c8c772dff52df151.dir
+      size: 77911
+      nfiles: 3
+    - path: src/data/analyze_dataset.py
+      hash: md5
+      md5: 3a50be2c9a7106ceee2ed5b8b982c110
+      size: 8053
+    outs:
+    - path: outputs/dataset_analysis
+      hash: md5
+      md5: 82fbdb3338546443c9c9f3716f118be6.dir
+      size: 4922466
+      nfiles: 5

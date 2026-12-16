@@ -1,0 +1,5 @@
+outs:
+- md5: d6586ba560fa360cdfbbda745c6cb695
+  size: 9147915
+  hash: md5
+  path: intellispray_mlops_best.pth

@@ -1,0 +1,59 @@
+# Python environments, caches, and reports
+venv/
+.venv/
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.coverage
+.coverage.*
+htmlcov/
+
+# Frontend dependencies and generated builds
+node_modules/
+dist/
+
+# Local configuration and credentials
+.env
+.env.*
+!.env.example
+secrets/
+.secrets/
+.netrc
+*.pem
+*.key
+*.p12
+*.token
+
+# Logs, generated outputs, and local MLflow state
+*.log
+logs/
+outputs/
+mlruns/
+mlartifacts/
+mlflow.db
+*.sqlite
+*.sqlite3
+
+# Model binaries (keep the adjacent DVC pointer files)
+*.pth
+*.pt
+*.h5
+*.keras
+*.onnx
+
+# Dataset images are DVC-managed; keep only small provenance files and pointers
+dataset/*
+!dataset/.gitkeep
+!dataset/*.dvc
+!dataset/.gitignore
+!dataset/metadata.json
+
+# Local DVC storage
+dvc_remote/
+dvc-storage/
+
+# OS and notebook artifacts
+.ipynb_checkpoints/
+.DS_Store
+Thumbs.db

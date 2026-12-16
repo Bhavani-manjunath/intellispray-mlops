@@ -1,0 +1,33 @@
+# Reproducible MLOps Pipeline Parameters
+dataset:
+  source_repo: https://github.com/spMohanty/PlantVillage-Dataset.git
+  source_subdir: raw/color
+  license: Unverified
+  seed: 42
+  train_ratio: 0.70
+  val_ratio: 0.15
+  test_ratio: 0.15
+  image_size: 224
+  sample_per_class: 3
+  classes:
+    - Tomato___Early_blight
+    - Tomato___Late_blight
+    - Tomato___healthy
+training:
+  seed: 42
+  image_size: 224
+  batch_size: 32
+  epochs: 5
+  num_workers: 0
+  cpu_threads: 4
+  optimizer: Adam
+  learning_rates:
+    - 0.001
+    - 0.0003
+  backbone: mobilenet_v2
+  pretrained_weights: IMAGENET1K_V2
+  cache_features: true
+  selection_metric: val_macro_f1
+  experiment_name: IntelliSpray-Phase-4
+  smoke_experiment_name: IntelliSpray-Smoke-Test
+  registered_model_name: IntelliSprayMobileNetV2
