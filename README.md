@@ -32,9 +32,10 @@ IntelliSpray_MLOps/
 │   ├── vite.config.js          # Vite build and dev server configuration
 │   └── index.html
 ├── tests/                       # Unit and real-data/model integration tests
+├── .github/workflows/ci.yml     # Tests and build verification; no deployment
 ├── dvc.yaml, dvc.lock, params.yaml
 ├── Dockerfile, compose.yaml
-├── requirements.txt, requirements-inference.txt
+├── requirements.txt, requirements-inference.txt, requirements-test.txt
 ├── pytest.ini
 ├── THIRD_PARTY_NOTICES.md
 └── README.md
@@ -93,7 +94,7 @@ The selected MobileNetV2 checkpoint achieved **92.87% test accuracy** on the hel
 .\venv\Scripts\dvc.exe pull dataset\raw models\intellispray_mlops_best.pth models\intellispray_model.pth
 ```
 
-Git stores `.dvc` pointer/lock files, not dataset images or model binaries. The configured DVC remote on this machine is local and is not included in Git. GitHub Actions cannot access a Windows-local DVC directory; a future CI workflow would require a separately configured remote reachable by GitHub-hosted runners and securely managed credentials. No CI/CD is configured in this phase.
+Git stores `.dvc` pointer/lock files, not dataset images or model binaries. The configured DVC remote on this machine is local and is not included in Git. GitHub Actions cannot access a Windows-local DVC directory; CI therefore runs unit tests and build checks without pulling model or dataset artifacts. Running full integration tests in hosted CI would require a runner-accessible DVC remote and securely managed credentials.
 
 ---
 
@@ -204,7 +205,7 @@ Run the complete suite and generate terminal plus HTML coverage reports:
 .\venv\Scripts\python.exe -m pytest --cov=src --cov-report=term-missing --cov-report=html
 ```
 
-Open `htmlcov\index.html` in a browser to inspect file-by-file coverage. If integration assets are unavailable in a lightweight CI environment, run the unit-test command; no test downloads the dataset or model.
+Open `htmlcov\index.html` in a browser to inspect file-by-file coverage. GitHub Actions runs only the explicitly marked unit tests; model- and dataset-dependent integration tests are not run or silently skipped there. Run the integration command locally only when the DVC-managed assets are available.
 
 ---
 
@@ -290,10 +291,35 @@ docker image ls --format '{{.Repository}}:{{.Tag}} {{.Size}}' | Select-String 'i
 
 If the backend is unhealthy, check that the selected model file exists and inspect `docker compose logs backend`. For a non-default frontend origin or backend URL, configure `CORS_ORIGINS` and `INTELLISPRAY_BACKEND_URL` before rebuilding. Never place credentials in frontend build arguments.
 
+---
+
+## Phase 8: GitHub Actions CI (verification only)
+
+The [CI workflow](./.github/workflows/ci.yml) runs automatically on pushes and pull requests targeting `main`; it can also be started manually from **GitHub → Actions → CI → Run workflow**. The workflow has three independent jobs:
+
+1. **Backend unit tests:** uses Python 3.11, installs the pinned inference and test requirements, runs `pytest -m unit tests/unit`, and prints coverage in the job log. It writes XML coverage to the runner's temporary directory; no coverage artifact is uploaded.
+2. **Frontend build:** uses Node.js 22 and pnpm 9.15.9, installs from `frontend/pnpm-lock.yaml` with `--frozen-lockfile`, and runs the production build.
+3. **Docker build verification:** builds the backend and frontend images locally on the runner and confirms both image tags exist. It does not start containers, push images, or deploy the application. The backend image build does not need the model checkpoint because the checkpoint is mounted only at runtime.
+
+Actions are pinned to commit SHAs, workflow permissions are read-only, checkout credentials are not persisted, and pip/pnpm dependency caches are keyed to their requirement/lock files. Each job has a timeout and duplicate runs for the same ref are cancelled. No repository secrets, external artifact storage, container registry, or paid deployment service is configured.
+
+### CI scope and integration-test limitation
+
+The hosted workflow deliberately runs only `tests/unit`. These tests use small generated fixtures and do not require the PlantVillage dataset or trained checkpoints. It does not invoke integration tests and does not report unavailable integration assets as skipped passes.
+
+The integration tests require the local DVC-managed split manifest, processed images, sample images, and trained model checkpoint. The configured DVC remote is a Windows-local directory that GitHub-hosted runners cannot access. To run these tests on a machine with those assets available:
+
+```powershell
+.\venv\Scripts\python.exe -m pytest -m integration tests\integration
+```
+
+CI is verification only: automated Docker deployment, container runtime health checks, and registry publishing are not implemented.
+
 ## Current Limitations
 
 - The classifier covers three tomato-leaf classes and has not been validated as a field diagnostic; lighting, cultivar, camera, and field conditions may affect results.
 - Grad-CAM is an attention visualization, not a lesion-area or infection-severity measurement. The application does not prescribe pesticide dosages.
 - Local Docker inference uses CPU. The optional Colab mode requires a user-provided runtime and securely managed ngrok token.
 - Dataset image redistribution terms remain unverified; image files are excluded from Git.
-- The configured DVC remote is a machine-local directory, so GitHub-hosted Actions cannot access it. No CI/CD workflow is configured.
+- The configured DVC remote is a machine-local directory, so GitHub-hosted Actions cannot run the model- and dataset-dependent integration tests.
+- CI builds images but does not deploy containers or publish them to a registry.
